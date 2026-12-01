@@ -168,7 +168,7 @@ function render(){
 function use(data,reset){
   if(!data||!Array.isArray(data.matches)||!Array.isArray(data.teams)||(state.phase===1&&(data.version!==1||data.teams.length!==16)))throw Error("数据文件不完整");
   state.data=data;
-  if(reset){state.day=data.day||1;state.group=null;state.pairLimit=10;}
+  if(reset){state.day=Phases.defaultDay(data);state.group=null;state.pairLimit=10;}
   el("problem").hidden=true;render();liveView.onFeed();
 }
 // Load local files with a script tag as browsers disallow fetching sibling JSON from file URLs.
@@ -188,12 +188,13 @@ async function refresh(){
   clearTimeout(retryTimer);
   const id=++requestId;
   try{
-    const phase=state.phase;
+    let phase=state.phase;
     const [first,manifest]=await Promise.all([loadData("data/latest.json"),loadData("data/stages.json").catch(()=>null)]);
     if(id!==requestId)return;
     state.stageOne=first;
     const manifestChanged=manifest && Phases.timestamp()!==manifest.updatedAt;
     if(manifest)Phases.store(manifest);
+    if(!state.data){phase=state.phase=Phases.defaultPhase(first);state.rank=phase===4?"pChampion":"pAdvance";}
     const latest=phase===1?first:Phases.get(phase);
     if(!latest)throw Error("阶段数据暂不可用");
     const newRelease=manifestChanged || latest.key!==state.latest?.key || latest.asOf!==state.latest?.asOf;
@@ -201,7 +202,7 @@ async function refresh(){
     const active=phase===1?Phases.stageOneResult(latest):Phases.prepare(latest);
     if(id!==requestId)return;
     const changed=state.data?.key!==active.key || state.data?.asOf!==active.asOf;
-    const reset=!state.data||(changed&&state.day===state.data?.day);
+    const reset=!state.data||(changed&&!state.daySelected);
     if(changed||newRelease||!state.data)use(active,reset);else {
       el("problem").hidden=true;
       if(state.phase>1)liveView.onFeed();
@@ -216,7 +217,7 @@ el("view").addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.dataset.team){teamDialog(b.dataset.team);return;}
   if(b.dataset.match){matchDialog(b.dataset.match);return;}
-  if(b.dataset.day)state.day=Number(b.dataset.day);
+  if(b.dataset.day){state.day=Number(b.dataset.day);state.daySelected=true;}
   else if(b.dataset.metric){state.rank=b.dataset.metric;state.ascending=false;}
   else if(b.dataset.sort){state.ascending=b.dataset.sort===state.rank?!state.ascending:false;state.rank=b.dataset.sort;}
   else if(b.dataset.group){state.group=b.dataset.group.split(",").map(Number);state.pairLimit=10;}

@@ -46,6 +46,18 @@ const Phases = (() => {
     return '<section class="panel">'+heading(title)+'<p class="phase-empty">'+description+'</p></section>';
   }
   const dateOf=s=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(s));
+  function nearestDay(days, today=dateOf(new Date())) {
+    const sorted=(days||[]).filter(d=>d.date).slice().sort((a,b)=>a.date.localeCompare(b.date));
+    return sorted.find(d=>d.date>=today) || sorted.at(-1);
+  }
+  function defaultDay(data) { return nearestDay(data.days)?.day || data.day || 1; }
+  function defaultPhase(first) {
+    const q=new URLSearchParams(location.search);
+    const explicit=Number(q.get("stage") || (location.hash==="#simulator" && q.get("simStage")));
+    if([1,2,3,4].includes(explicit))return explicit;
+    const days=[1,2,3,4].flatMap(phase=>prepare(phase===1?first:(get(phase)||{})).days.map(d=>({...d,phase})));
+    return nearestDay(days)?.phase || 1;
+  }
   function prepare(raw) {
     const d={...raw};
     d.matches=(d.matches||[]).map(m=>({...m,id:String(m.id??m.key)}));
@@ -127,6 +139,6 @@ const Phases = (() => {
       '<details class="variant" '+(!i?'open':'')+'><summary><b>'+(i?'备选 '+i:'模型首选')+'</b><strong>'+pct(b.probability,2)+'</strong><small>整条签表全中</small></summary><div class="variant-body"><div class="variant-groups"><div><b>四强</b><span>'+names(b.quarters)+'</span></div><div><b>决赛</b><span>'+names(b.semis)+'</span></div><div><b>冠军</b><span>'+escaped(name(b.champion))+'</span></div></div><p>'+escaped(b.description||'')+'</p></div></details>'
     ).join("")+'</div></section>';
   }
-  return {titles,dates,fromURL,url,chrome,formatRound,metricSet,available,note,empty,prepare,stageOneResult,store,get,field,playoffDraw,picksComparison,bracketPicks,pairedWaiting,
+  return {titles,dates,fromURL,url,chrome,formatRound,metricSet,available,note,empty,prepare,stageOneResult,store,get,field,playoffDraw,picksComparison,bracketPicks,pairedWaiting,defaultDay,defaultPhase,
     timestamp:()=>updatedAt};
 })();
