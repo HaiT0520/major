@@ -53,7 +53,8 @@ const ticketEditor = (() => {
       Math.abs(delta)<0.005?'与推荐单过关率相同':(delta>0?'高于':'低于')+'推荐单 '+Math.abs(delta).toFixed(2)+' 个百分点';
     const peak=Math.max(...result.hitProbabilities,0.001);
     const bars=result.hitProbabilities.map((p,i)=>'<div class="hit-bin '+(i>=5?'pass':'')+'" title="命中 '+i+' 格 · '+pct(p,3)+'"><span class="bin-value">'+pct(p,1)+'</span><i style="height:'+Math.max(0,p/peak*48)+'px"></i><span>'+i+'</span></div>').join('');
-    return (approximate?'<p class="query-notice" role="status">后端未连接，已使用浏览器小样本估计。相近填法的概率差可能来自抽样误差。</p>':'')+
+    const reason={config:"未能读取后端地址配置",disabled:"网站暂未提供可用的后端地址",network:"浏览器连接后端失败（可能与网络、代理或隧道有关）",timeout:"后端请求超时",busy:"后端查询繁忙",stale:"后端与页面预测版本不同步",service:"后端接口暂时返回错误"}[result.fallbackReason]||"本次后端查询未成功";
+    return (approximate?'<p class="query-notice" role="status">'+escaped(reason)+'，已使用浏览器小样本估计。相近填法的概率差可能来自抽样误差。</p>'+(!["localhost","127.0.0.1"].includes(location.hostname)?'<p class="query-foot">如果正在运行后端的电脑上访问，可<a href="http://127.0.0.1:8764/?stage='+state.phase+'#picks" target="_blank" rel="noopener">打开本机查询页面</a>，避开公网隧道。其他设备仍使用此网站查询。</p>':''):'')+
       '<div class="ticket-result" aria-live="polite"><div><div class="result-label">'+(settled?'竞猜结算':approximate?'我的过关率 · 近似估计':'我的过关率')+'</div><strong>'+(settled?(result.passProbability?'已过关':'未过关'):pct(result.passProbability,approximate?1:2))+'</strong><p>'+comparison+'</p></div>'+
       (settled?'':'<div class="distribution"><div class="dist-title"><b>命中格数分布</b><span>平均 '+result.expectedHits.toFixed(2)+' 格</span></div><div class="hit-bars">'+bars+'</div></div>')+'</div>'+
       (settled?'':'<p class="query-foot">'+(approximate?'浏览器小样本':'后端完整样本')+' · '+(result.samples/10000).toLocaleString("zh-CN")+' 万次检验 · 过关率的 95% 模拟抽样区间 '+pct(result.interval95[0],2)+' – '+pct(result.interval95[1],2)+'</p>');
@@ -72,7 +73,7 @@ const ticketEditor = (() => {
       '<div class="draft-body"><div class="draft-tools"><p id="draft-hint">'+escaped(hint)+'</p><div><button data-draft-action="copy">套用推荐</button><button data-draft-action="clear">清空</button></div></div>'+
       '<div class="palette" data-bank aria-label="可选队伍">'+palette+'</div><div class="draft-groups">'+slots+'</div>'+
       '<div class="query-actions"><span>至少命中 <b>5</b> 格过关</span><button class="query-button" data-draft-action="query" '+(count===10&&!busy&&location.protocol!=="file:"?'':'disabled')+'>'+(busy?'计算中…':'查询我的过关率')+'</button></div>'+
-      (busy?'<p class="query-progress" role="status">'+(queryMode==="browser"?'后端未连接，正在下载小样本并计算近似概率…':queryMode==="settled"?'正在核对实际赛果…':'正在向后端查询完整样本…')+'</p>':'')+
+      (busy?'<p class="query-progress" role="status">'+(queryMode==="browser"?'本次后端查询未成功，正在下载小样本并计算近似概率…':queryMode==="settled"?'正在核对实际赛果…':'正在向后端查询完整样本…')+'</p>':'')+
       (location.protocol==="file:"?'<p class="query-foot">自选查询需要<a href="http://127.0.0.1:8764/#picks">打开本机服务</a>。</p>':'')+resultView()+'</div>';
   }
   function html(feed) { init(feed); return '<section class="panel draft-editor" id="draft-editor">'+content()+'</section>'; }
