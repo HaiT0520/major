@@ -77,7 +77,21 @@ window.PublicTicket = (() => {
           body:JSON.stringify({snapshot:feed.key,card})},12000,signal);
         if(!valid(result,feed.key))throw Error("查询结果与当前数据不同步");
         return {...result,computation:"server",approximate:false};
-      } catch {}
+      } catch {
+        // A quick tunnel can move while this tab remains open. Re-resolve once
+        // before falling back, and only retry when the address actually changed.
+        if(!local && !signal?.aborted){
+          configExpires=0;
+          const fresh=await endpoint(signal);
+          if(fresh && fresh!==target){
+            try {
+              const result=await json(fresh,{method:"POST",credentials:"omit",headers:{"Content-Type":"application/json"},
+                body:JSON.stringify({snapshot:feed.key,card})},12000,signal);
+              if(valid(result,feed.key))return {...result,computation:"server",approximate:false};
+            } catch {}
+          }
+        }
+      }
     }
     if(signal?.aborted)throw new DOMException("已取消","AbortError");
     onStatus("browser");
