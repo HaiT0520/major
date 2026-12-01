@@ -87,7 +87,9 @@ const Phases = (() => {
     if (!list?.length || list.length<2) return "";
     const groups=[["perfect","3–0"],["ordinary","普通晋级"],["winless","0–3"]];
     const first=list[0];
-    const entries=[first,...list.slice(1).sort((a,b)=>b.passProbability-a.passProbability)].slice(0,5);
+    const entries=[first,...list.slice(1).filter(c=>!c.scenarioCandidate).sort((a,b)=>b.passProbability-a.passProbability)].slice(0,5);
+    const robust=list.find(c=>c.scenarioCandidate);
+    if(robust)entries.push(robust);
     const names=ids=>ids.map(id=>escaped(name(id))).join("、");
     const shares=(x,n)=>Number.isFinite(x)?pct(x,n):"待公布";
     const alternatives=entries.map((card,i)=>{
@@ -103,7 +105,7 @@ const Phases = (() => {
       }).join(" · ");
       const chips=groups.map(([k,label])=>'<div><b>'+label+'</b><span>'+names(card[k]||[])+'</span></div>').join("");
       const hits=d.kind==="final" && Number.isInteger(card.actualHits)?' · 实际 '+card.actualHits+'/10 格':'';
-      return '<details class="variant" '+(i===1?'open':'')+'><summary><span class="variant-rank">'+String(i+1).padStart(2,"0")+'</span><b>'+(i===0?'模型首选':'备选 '+i)+hits+'</b><span class="variant-brief">'+fallback+'</span><strong>'+shares(card.passProbability,2)+'</strong><small>'+(i===0?"过关率":(Math.abs(lose)<0.005?"与首选持平":"较首选 "+(lose>0?"低 ":"高 ")+Math.abs(lose).toFixed(2)+" 个百分点"))+'</small></summary><div class="variant-body">'+
+      return '<details class="variant" '+(i===1?'open':'')+'><summary><span class="variant-rank">'+String(i+1).padStart(2,"0")+'</span><b>'+(i===0?'模型首选':card.scenarioCandidate?'情景稳健候选':'备选 '+i)+hits+'</b><span class="variant-brief">'+fallback+'</span><strong>'+shares(card.passProbability,2)+'</strong><small>'+(i===0?"过关率":(Math.abs(lose)<0.005?"与首选持平":"较首选 "+(lose>0?"低 ":"高 ")+Math.abs(lose).toFixed(2)+" 个百分点"))+'</small></summary><div class="variant-body">'+
         (swaps.length?'<ul class="variant-swaps">'+swaps.join("")+'</ul>':'')+
         '<p>'+escaped(card.recommendation||card.description||(i===0?'按模型过关率选择这张单。':''))+
         (!card.recommendation&&!card.description&&i?'更看好 '+fallback+' 时可选。':'')+'</p><div class="variant-groups">'+chips+'</div></div></details>';
