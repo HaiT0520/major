@@ -136,7 +136,7 @@ const Phases = (() => {
     if(!d.brackets?.length) return empty("淘汰赛竞猜",note(d));
     const names=ids=>(ids||[]).map(id=>escaped(name(id))).join("、");
     return '<section class="panel">'+heading("淘汰赛竞猜")+'<div class="variant-list">'+d.brackets.slice(0,5).map((b,i)=>
-      '<details class="variant" '+(!i?'open':'')+'><summary><b>'+(i?'备选 '+i:'模型首选')+'</b><strong>'+pct(b.probability,2)+'</strong><small>整条签表全中</small></summary><div class="variant-body"><div class="variant-groups"><div><b>四强</b><span>'+names(b.quarters)+'</span></div><div><b>决赛</b><span>'+names(b.semis)+'</span></div><div><b>冠军</b><span>'+escaped(name(b.champion))+'</span></div></div><p>'+escaped(b.description||'')+'</p></div></details>'
+      '<details class="variant" '+(!i?'open':'')+'><summary><b>'+(i?'备选 '+i:'模型首选')+'</b><strong>'+pct(b.taskProbability??b.probability,2)+'</strong><small>'+(b.taskProbability==null?'整条签表全中':'三项任务均完成')+'</small></summary><div class="variant-body"><div class="variant-groups"><div><b>四强</b><span>'+names(b.quarters)+'</span></div><div><b>决赛</b><span>'+names(b.semis)+'</span></div><div><b>冠军</b><span>'+escaped(name(b.champion))+'</span></div></div><p>'+escaped(b.description||'')+'</p>'+(b.taskProbability==null?'':'<p>八强至少两场 '+pct(b.quarterTaskProbability,2)+' · 半决赛至少一场 '+pct(b.semiTaskProbability,2)+' · 冠军 '+pct(b.championProbability,2)+' · 七场全中 '+pct(b.probability,2)+'</p>')+'</div></details>'
     ).join("")+'</div></section>';
   }
   return {titles,dates,fromURL,url,chrome,formatRound,metricSet,available,note,empty,prepare,stageOneResult,store,get,field,playoffDraw,picksComparison,bracketPicks,pairedWaiting,defaultDay,defaultPhase,
